@@ -3171,7 +3171,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Database totals include primary shards. Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
+        "content": "Database totals include primaries and replicas. Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
       },
       "transparent": true
     },
@@ -3193,7 +3193,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (db) (((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum by (db) (((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "bdb:{{db}}",
           "datasource": {
             "type": "prometheus",
@@ -3205,7 +3205,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
+          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
           "legendFormat": "redis:{{redis}}",
           "datasource": {
             "type": "prometheus",
@@ -3275,7 +3275,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (db) (((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum by (db) (((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "bdb:{{db}}",
           "datasource": {
             "type": "prometheus",
@@ -3287,7 +3287,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
+          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
           "legendFormat": "redis:{{redis}}",
           "datasource": {
             "type": "prometheus",
@@ -3357,7 +3357,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (db) (((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum by (db) (((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "bdb:{{db}}",
           "datasource": {
             "type": "prometheus",
@@ -3369,7 +3369,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
+          "expr": "sum by (cluster,db,redis) (label_join(((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"redis\", \"\", \"redis\", \"shard_id\"))",
           "legendFormat": "redis:{{redis}}",
           "datasource": {
             "type": "prometheus",
@@ -3429,7 +3429,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "Maximum index footprint on one primary shard. RAM and SST maxima may belong to different indexes. These metrics cannot identify the largest distributed index.",
+      "description": "Maximum index footprint on one shard process. RAM and SST maxima may belong to different indexes. These metrics cannot identify the largest distributed index.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -3439,7 +3439,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(((redis_server_search_largest_index_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "max(((redis_server_search_largest_index_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "RAM",
           "datasource": {
             "type": "prometheus",
@@ -3451,7 +3451,7 @@
         },
         {
           "refId": "B",
-          "expr": "max(((redis_server_search_largest_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "max(((redis_server_search_largest_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -3537,7 +3537,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_used_memory_vector_index{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_used_memory_vector_index{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Total vector RAM",
           "datasource": {
             "type": "prometheus",
@@ -3549,7 +3549,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(((redis_server_search_disk_vector_index_frontend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_vector_index_frontend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Frontend",
           "datasource": {
             "type": "prometheus",
@@ -3561,7 +3561,7 @@
         },
         {
           "refId": "C",
-          "expr": "sum(((redis_server_search_disk_vector_index_backend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_vector_index_backend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Backend",
           "datasource": {
             "type": "prometheus",
@@ -3573,7 +3573,7 @@
         },
         {
           "refId": "D",
-          "expr": "sum(((redis_server_search_disk_vector_index_management_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_vector_index_management_ram_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Management",
           "datasource": {
             "type": "prometheus",
@@ -3585,7 +3585,7 @@
         },
         {
           "refId": "E",
-          "expr": "sum(((redis_server_search_disk_vector_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_vector_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -3657,7 +3657,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_vector_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_vector_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -3745,7 +3745,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_text_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "RAM metadata",
           "datasource": {
             "type": "prometheus",
@@ -3757,7 +3757,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(((redis_server_search_disk_text_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -3829,7 +3829,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_text_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -3901,7 +3901,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_tag_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "RAM metadata",
           "datasource": {
             "type": "prometheus",
@@ -3913,7 +3913,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(((redis_server_search_disk_tag_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -3985,7 +3985,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_tag_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -4057,7 +4057,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -4129,7 +4129,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -4201,7 +4201,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_geo_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_geo_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -4273,7 +4273,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_geo_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_geo_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -4361,7 +4361,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_doc_table_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_doc_table_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -4433,7 +4433,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_doc_table_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_doc_table_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",
@@ -4505,7 +4505,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_missing_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_missing_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "Memtables",
           "datasource": {
             "type": "prometheus",
@@ -4577,7 +4577,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(((redis_server_search_disk_missing_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "expr": "sum(((redis_server_search_disk_missing_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
           "legendFormat": "SST storage",
           "datasource": {
             "type": "prometheus",

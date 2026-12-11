@@ -8,9 +8,9 @@ The template targets Grafana **11.6.5**, uses built-in panels and retains the or
 
 The new Flex row contains overall RAM and SST usage, VECTOR, TEXT, TAG, NUMERIC, GEO, document-table and MISSING resource sections. RAM and SST storage use separate charts. TEXT and TAG include RAM metadata; NUMERIC and GEO have only memtable RAM and SST storage. Vector RAM lines are unstacked because the total can include shared allocations absent from its components.
 
-The new resource queries work with DMC's `redis` shard label and Neptune's `shard_id` label. They require `db`, `role`, Redis health and Search index-count metrics. Neptune must configure the database-name label. New resource totals include healthy primary shards only. Largest-index measurements are maxima on one primary shard and cannot identify the largest distributed index. Shared disk-cache usage can remain positive after indexes are dropped.
+The new resource queries work with DMC's `redis` shard label and Neptune's `shard_id` label. They require `db`, Redis health and Search index-count metrics. Neptune must configure the database-name label. New resource totals include healthy shard processes, including primaries and replicas. Largest-index measurements are maxima on one shard process and cannot identify the largest distributed index. Shared disk-cache usage can remain positive after indexes are dropped.
 
-The Flex row supplies zero for omitted resource samples only while the shard reports both healthy Redis and the Search index-count baseline. Unavailable monitoring produces gaps or N/A. Totals cover reporting healthy primary shards and can be incomplete during partial failures. This zero filling does not store additional Prometheus samples.
+The Flex row supplies zero for omitted resource samples only while the shard reports both healthy Redis and the Search index-count baseline. Unavailable monitoring produces gaps or N/A. Totals cover reporting healthy shard processes, including replicas and can be incomplete during partial failures. This zero filling does not store additional Prometheus samples.
 
 The original rows retain their existing query behavior, including legacy metric names and aggregations. Their compatibility with Neptune and the missing field-statistics exports remain separate follow-ups; this addition does not change those panels.
 

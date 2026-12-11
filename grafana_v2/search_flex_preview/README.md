@@ -23,7 +23,7 @@ Use the control page to select an index-lifecycle preset or edit the JSON settin
 
 The resource presets contain numeric measurements from a local Search on Flex lifecycle test: no indexes, empty indexes, loaded/flushed indexes, additional indexes, removal of TEXT indexes, and removal of all indexes. The dropped-index fixture preserves measured residual cache usage. The other Search metrics and the multi-shard topology are simulated. No live Redis cluster or credentials are needed.
 
-The main database has two primaries with resource multipliers of 1 and 1.6, plus a replica with multiplier 2. Resource totals in the new Flex row should therefore equal **2.6 times** the selected fixture, and index counts should equal the fixture's schema count. A second database stays empty.
+The main database has two primaries with resource multipliers of 1 and 1.6, plus a replica with multiplier 2. Resource totals in the new Flex row should therefore equal **4.6 times** the selected fixture, and index counts should equal the fixture's schema count. A second database stays empty.
 
 | Cluster | Main database | Labels exercised |
 |---|---|---|
@@ -40,7 +40,7 @@ Startup seeds one hour of history into a new TSDB before Prometheus starts. Hist
 python3 verify.py
 ```
 
-The verification asserts that the original dashboard is preserved exactly and only one Flex row is appended. It checks the new row's actual queries with both label shapes, lifecycle transitions, primary aggregation, zero omission and failures. It temporarily changes the shared mock controls and restores them on exit. Wait for services to start before running it.
+The verification asserts that the original dashboard is preserved exactly and only one Flex row is appended. It checks the new row's actual queries with both label shapes, lifecycle transitions, aggregation including replicas, zero omission and failures. It temporarily changes the shared mock controls and restores them on exit. Wait for services to start before running it.
 
 To stop the preview:
 

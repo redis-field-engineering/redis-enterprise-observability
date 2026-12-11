@@ -72,23 +72,25 @@ def change(**updates):
 
 try:
     change(preset='populated')
-    eventually(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 2.6)
+    eventually(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 4.6)
     for cluster, db in [('flex-dmc-demo', '42'), ('flex-neptune-demo', 'demo-search'), ('.*', 'standalone-search')]:
         for panel in PANELS.values():
             for item in panel.get('targets', []):
                 result = query(item['expr'], cluster=cluster, db=db)
                 assert result, (cluster, panel['title'], item['refId'])
                 assert all(math.isfinite(float(point['value'][1])) for point in result), panel['title']
-        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', 6, cluster=cluster, db=db)
-        assert equals(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 2.6, cluster=cluster, db=db)
+        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db"})', 6, cluster=cluster, db=db)
+        assert equals(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 4.6, cluster=cluster, db=db)
+        shard_points = query(target('Index RAM over time', 1), cluster=cluster, db=db)
+        assert {point['metric']['redis'] for point in shard_points} == {'1', '2', '3'}
     print('All panel queries run with DMC, Neptune and unlabelled-cluster fixtures.', flush=True)
 
     for preset in ('none', 'empty', 'multiple', 'no_text', 'dropped', 'populated'):
         change(preset=preset)
         fixture = FIXTURES[preset]
-        eventually(target('Index RAM over time'), fixture['metrics']['search_indexes_ram_bytes'] * 2.6)
-        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', fixture['index_count']), preset
-        assert equals(target('Shared disk cache usage'), fixture['metrics']['search_disk_cache_usage_bytes'] * 2.6), preset
+        eventually(target('Index RAM over time'), fixture['metrics']['search_indexes_ram_bytes'] * 4.6)
+        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db"})', fixture['index_count']), preset
+        assert equals(target('Shared disk cache usage'), fixture['metrics']['search_disk_cache_usage_bytes'] * 4.6), preset
         if preset == 'no_text':
             assert equals(target('TEXT RAM'), 0)
             assert equals(target('TEXT SST storage'), 0)
@@ -103,10 +105,10 @@ try:
     print('Omitted, explicit and missing resource zeros render as zero on healthy shards.', flush=True)
 
     change(preset='populated', failed_shards=['2'])
-    eventually(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'])
+    eventually(target('Index RAM over time'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 3)
     change(preset='populated', failed_shards=['1', '2', '3'])
     eventually(target('Index RAM over time'), None)
-    assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', None)
+    assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db"})', None)
     change(scrape_failure=True)
     eventually('up{job="search-flex-preview"}', 0)
     assert equals(target('Index RAM over time'), None)

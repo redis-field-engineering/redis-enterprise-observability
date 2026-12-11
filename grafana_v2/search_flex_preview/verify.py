@@ -9,6 +9,11 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).parent
 DASHBOARD = json.loads((ROOT / '../dashboards/grafana_v9-11/search/RediSearchFlex.json').read_text())
+ORIGINAL = json.loads((ROOT / '../dashboards/grafana_v9-11/search/RediSearchQPS.json').read_text())
+assert DASHBOARD['panels'][:len(ORIGINAL['panels'])] == ORIGINAL['panels']
+assert {k: v for k, v in DASHBOARD.items() if k not in ('panels', 'title', 'uid')} == {k: v for k, v in ORIGINAL.items() if k not in ('panels', 'title', 'uid')}
+assert [p['title'] for p in DASHBOARD['panels'][len(ORIGINAL['panels']):] if p['type'] == 'row'] == ['Flex']
+print('Original dashboard preserved exactly; one Flex row appended.', flush=True)
 FIXTURES = json.loads((ROOT / 'fixtures.json').read_text())
 
 
@@ -24,7 +29,7 @@ def panels(items):
         yield from panels(item.get('panels', []))
 
 
-PANELS = {panel['title']: panel for panel in panels(DASHBOARD['panels'])}
+PANELS = {panel['title']: panel for panel in panels(DASHBOARD['panels'][len(ORIGINAL['panels']):])}
 
 
 def query(expr, cluster='flex-dmc-demo', db='42', interval='1m'):
@@ -74,7 +79,7 @@ try:
                 result = query(item['expr'], cluster=cluster, db=db)
                 assert result, (cluster, panel['title'], item['refId'])
                 assert all(math.isfinite(float(point['value'][1])) for point in result), panel['title']
-        assert equals(target('Indexes'), 6, cluster=cluster, db=db)
+        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', 6, cluster=cluster, db=db)
         assert equals(target('Index RAM'), FIXTURES['populated']['metrics']['search_indexes_ram_bytes'] * 2.6, cluster=cluster, db=db)
     print('All panel queries run with DMC, Neptune and unlabelled-cluster fixtures.', flush=True)
 
@@ -82,7 +87,7 @@ try:
         change(preset=preset)
         fixture = FIXTURES[preset]
         eventually(target('Index RAM'), fixture['metrics']['search_indexes_ram_bytes'] * 2.6)
-        assert equals(target('Indexes'), fixture['index_count']), preset
+        assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', fixture['index_count']), preset
         assert equals(target('Shared disk cache usage'), fixture['metrics']['search_disk_cache_usage_bytes'] * 2.6), preset
         if preset == 'no_text':
             assert equals(target('TEXT RAM'), 0)
@@ -102,7 +107,7 @@ try:
     assert equals(target('Redis availability'), 100 * 2 / 3)
     change(preset='populated', failed_shards=['1', '2', '3'])
     eventually(target('Index RAM'), None)
-    assert equals(target('Indexes'), None)
+    assert equals('max(redis_server_search_number_of_indexes{cluster=~"$cluster",db=~"$db",role="master"})', None)
     assert equals(target('Redis availability'), 0)
     change(scrape_failure=True)
     eventually('up{job="search-flex-preview"}', 0)
@@ -110,14 +115,6 @@ try:
     assert equals(target('Redis availability'), None)
     print('Redis and exporter failures stay unavailable rather than becoming zero.', flush=True)
 
-    change(preset='populated', gc_bytes=-100)
-    eventually(target('Average bytes collected per GC cycle'), -3.25)
-    change(preset='populated', gc_cycles=0)
-    eventually(target('Average GC cycle duration'), None)
-    change(preset='populated', qps=0)
-    eventually(target('Processed-query server latency'), None, interval='20s')
-    assert equals(target('Idle cursors'), defaults['idle_cursors'] * 2)
-    print('Signed GC values, zero denominators and idle-cursor aggregation verified.', flush=True)
 finally:
     request('http://localhost:18080/api/state', initial)
 

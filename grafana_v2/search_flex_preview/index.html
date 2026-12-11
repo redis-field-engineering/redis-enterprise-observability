@@ -15,7 +15,7 @@
 </style>
 <body>
 <h1>Search on Flex preview controls</h1>
-<p>Change the mock exporter here, then inspect the <a href="http://localhost:13000/d/redis-search-flex" target="_blank">actual Grafana dashboard ↗</a>.
+<p>Change the mock exporter here, then inspect the <a href="http://localhost:13000/d/redis-search-flex?var-cluster=flex-dmc-demo&amp;var-db=42&amp;from=now-1h&amp;to=now&amp;refresh=10s" target="_blank">actual Grafana dashboard ↗</a>.
 Prometheus scrapes every 5 seconds and Grafana refreshes every 10 seconds. Historical data shows an index lifecycle. Your changes affect new samples.</p>
 <div class="bar"><label for="preset">Scenario</label><select id="preset"></select><button id="use">Use scenario</button><button id="reset">Reset controls</button></div>
 <p id="description"></p>
@@ -29,7 +29,7 @@ Prometheus scrapes every 5 seconds and Grafana refreshes every 10 seconds. Histo
 <li>Set <code>failed_shards</code> to ["2"], or ["1", "2", "3"]. Set <code>scrape_failure</code> to true to simulate a failed exporter scrape.</li>
 <li>Change <code>qps</code>, <code>latency_ms</code>, cursors or GC values. Query-rate graphs use a rolling window, so they settle gradually.</li>
 <li>Override a resource value, for example <code>"overrides": {"search_disk_text_inverted_index_memtable_bytes": 0}</code>. A null value omits the sample.</li>
-<li>In Grafana, select <strong>flex-dmc-demo / 42</strong>, <strong>flex-neptune-demo / demo-search</strong>, or <strong>All / standalone-search</strong> to exercise the shared queries and labels.</li>
+<li>In Grafana, select <strong>flex-dmc-demo / 42</strong>, <strong>flex-neptune-demo / demo-search</strong> to exercise the shared queries and labels.</li>
 </ul>
 <p>Settings apply to both platform fixtures. The second database stays empty. Each populated database has two primaries and one replica; database resource totals exclude the replica.</p>
 </details>

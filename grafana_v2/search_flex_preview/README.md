@@ -9,13 +9,13 @@ docker compose up -d
 
 Open these pages:
 
-- [Grafana dashboard](http://localhost:13000/d/redis-search-flex)
+- [Grafana dashboard](http://localhost:13000/d/redis-search-flex?var-cluster=flex-dmc-demo&var-db=42&from=now-1h&to=now&refresh=10s)
 - [Mock exporter controls](http://localhost:18080)
 - [Prometheus](http://localhost:19090)
 
 If your installation provides Compose as a standalone command, use `docker-compose` in place of `docker compose`.
 
-The dashboard mounts the same JSON shipped in the dashboard catalog. The preview creates an isolated Docker project with ports bound to localhost. Grafana allows local anonymous editing, so you can inspect queries and change visual settings.
+The preview binds `${DS_PROMETHEUS}` in the catalog JSON to the local data source before file provisioning. Panel queries and layout stay unchanged. The preview link selects the local cluster/database and a one-hour window through URL parameters; the template retains the original dashboard defaults. The preview creates an isolated Docker project with ports bound to localhost. Grafana allows local anonymous editing, so you can inspect queries and change visual settings.
 
 ## Changing the data
 
@@ -23,13 +23,12 @@ Use the control page to select an index-lifecycle preset or edit the JSON settin
 
 The resource presets contain numeric measurements from a local Search on Flex lifecycle test: no indexes, empty indexes, loaded/flushed indexes, additional indexes, removal of TEXT indexes, and removal of all indexes. The dropped-index fixture preserves measured residual cache usage. The other Search metrics and the multi-shard topology are simulated. No live Redis cluster or credentials are needed.
 
-The main database has two primaries with resource multipliers of 1 and 1.6, plus a replica with multiplier 2. Database resource totals should therefore equal **2.6 times** the selected fixture, and index counts should equal the fixture's schema count. A second database stays empty.
+The main database has two primaries with resource multipliers of 1 and 1.6, plus a replica with multiplier 2. Resource totals in the new Flex row should therefore equal **2.6 times** the selected fixture, and index counts should equal the fixture's schema count. A second database stays empty.
 
 | Cluster | Main database | Labels exercised |
 |---|---|---|
 | `flex-dmc-demo` | `42` | `db`, `redis`, `role` |
 | `flex-neptune-demo` | `demo-search` | `db`, `db_id`, `shard_id`, `role`; health has no role |
-| All | `standalone-search` | No cluster label |
 
 Try `omit_zeros: false`, a large `memory_multiplier`, `failed_shards: ["2"]`, all three failed shards, and `scrape_failure: true`. `overrides` accepts resource metric names without `redis_server_`; zero follows `omit_zeros`, while null always omits the sample. This allows changing one field type without dropping its schema. GC bytes can be negative to exercise signed adjustments.
 
@@ -41,7 +40,7 @@ Startup seeds one hour of history into a new TSDB before Prometheus starts. Hist
 python3 verify.py
 ```
 
-The verification uses the dashboard's actual queries. It checks all panels with both label shapes, lifecycle transitions, primary aggregation, zero omission, failures, cursor totals, and undefined or signed averages. It temporarily changes the shared mock controls and restores them on exit. Wait for services to start before running it.
+The verification asserts that the original dashboard is preserved exactly and only one Flex row is appended. It checks the new row's actual queries with both label shapes, lifecycle transitions, primary aggregation, zero omission and failures. It temporarily changes the shared mock controls and restores them on exit. Wait for services to start before running it.
 
 To stop the preview:
 
@@ -57,3 +56,5 @@ docker compose up -d
 ```
 
 Use the fresh-review commands after a stopped session rather than reseeding an existing TSDB. UI edits are temporary; update the catalog JSON to retain dashboard changes.
+
+The mock also supplies legacy memory, cursor and GC names used by the unchanged original panels. This supports visual comparison; it does not establish that those legacy metrics are available on a production Neptune deployment.

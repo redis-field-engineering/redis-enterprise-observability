@@ -81,6 +81,9 @@ def samples(platform, state, counters):
             for name, value in resources.items():
                 if value is not None and (value > 0 or not state['omit_zeros']):
                     yield name, info_labels, value, 'gauge'
+            for name, source in [('search_used_memory_indexes', 'search_indexes_ram_bytes'),
+                                 ('search_largest_memory_index', 'search_largest_index_ram_bytes')]:
+                yield name, info_labels, resources[source], 'gauge'
             # Search suppresses the other INFO sections when no indexes exist.
             if not count:
                 continue
@@ -102,6 +105,7 @@ def samples(platform, state, counters):
             for kind in ('total', 'idle'):
                 yield f'search_global_{kind}_user', info_labels, state[f'{kind}_cursors'], 'gauge'
                 yield f'search_global_{kind}_internal', info_labels, 1 if kind == 'total' else 0, 'gauge'
+                yield f'search_global_{kind}', info_labels, state[f'{kind}_cursors'] + (1 if kind == 'total' else 0), 'gauge'
             for name, value in [
                 ('errors_indexing_failures', state['indexing_failures']),
                 ('errors_for_index_with_max_failures', state['indexing_failures']),
@@ -111,6 +115,11 @@ def samples(platform, state, counters):
                 ('gc_total_docs_not_collected', 12), ('gc_marked_deleted_vectors', 4),
             ]:
                 yield 'search_' + name, info_labels, value, 'gauge'
+                legacy = {'gc_bytes_collected': 'bytes_collected', 'gc_total_cycles': 'total_cycles',
+                          'gc_total_ms_run': 'total_ms_run', 'gc_total_docs_not_collected': 'total_docs_not_collected_by_gc',
+                          'gc_marked_deleted_vectors': 'marked_deleted_vectors'}.get(name)
+                if legacy:
+                    yield 'search_' + legacy, info_labels, value, 'gauge'
 
 
 def exposition(platform, state, counters, timestamp=None):
@@ -218,6 +227,9 @@ def seed(path):
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'seed':
         seed(sys.argv[2])
+        dashboard = Path(sys.argv[2]).parent / 'dashboard' / 'RediSearchFlex.json'
+        dashboard.parent.mkdir(exist_ok=True)
+        dashboard.write_text(Path(sys.argv[3]).read_text().replace('${DS_PROMETHEUS}', 'search-flex-preview'))
     else:
         print('Preview controls and metrics listening on :8080', flush=True)
         ThreadingHTTPServer(('0.0.0.0', 8080), Handler).serve_forever()

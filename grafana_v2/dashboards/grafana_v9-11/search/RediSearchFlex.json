@@ -3160,241 +3160,6 @@
       "panels": []
     },
     {
-      "id": 68,
-      "title": "Redis availability",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "description": "Includes primaries and replicas. Partial availability means resource totals may be incomplete. N/A means no Redis health samples are available.",
-      "gridPos": {
-        "x": 0,
-        "y": 119,
-        "w": 8,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "100 * sum(redis_server_up{cluster=~\"$cluster\",db=~\"$db\"}) / count(redis_server_up{cluster=~\"$cluster\",db=~\"$db\"})",
-          "legendFormat": "All shard processes",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "range": false,
-          "instant": true,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "N/A",
-          "color": {
-            "mode": "thresholds"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "green",
-                "value": 100
-              }
-            ]
-          },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "last"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      }
-    },
-    {
-      "id": 69,
-      "title": "Index RAM",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "description": "",
-      "gridPos": {
-        "x": 8,
-        "y": 119,
-        "w": 8,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
-          "legendFormat": "Index RAM",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "range": false,
-          "instant": true,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "N/A",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "last"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      }
-    },
-    {
-      "id": 70,
-      "title": "SST storage",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "description": "",
-      "gridPos": {
-        "x": 16,
-        "y": 119,
-        "w": 8,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
-          "legendFormat": "SST storage",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "range": false,
-          "instant": true,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "N/A",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "last"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      }
-    },
-    {
       "id": 71,
       "title": "Overall",
       "type": "text",
@@ -3402,7 +3167,7 @@
         "h": 3,
         "w": 24,
         "x": 0,
-        "y": 123
+        "y": 119
       },
       "options": {
         "mode": "markdown",
@@ -3423,7 +3188,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 126
+        "y": 122
       },
       "targets": [
         {
@@ -3507,7 +3272,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 126
+        "y": 122
       },
       "targets": [
         {
@@ -3591,7 +3356,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 134
+        "y": 130
       },
       "targets": [
         {
@@ -3675,7 +3440,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 134
+        "y": 130
       },
       "targets": [
         {
@@ -3754,7 +3519,7 @@
         "h": 3,
         "w": 24,
         "x": 0,
-        "y": 142
+        "y": 138
       },
       "options": {
         "mode": "markdown",
@@ -3775,7 +3540,7 @@
         "h": 10,
         "w": 12,
         "x": 0,
-        "y": 145
+        "y": 141
       },
       "targets": [
         {
@@ -3895,7 +3660,7 @@
         "h": 10,
         "w": 12,
         "x": 12,
-        "y": 145
+        "y": 141
       },
       "targets": [
         {
@@ -3962,7 +3727,7 @@
         "h": 3,
         "w": 24,
         "x": 0,
-        "y": 155
+        "y": 151
       },
       "options": {
         "mode": "markdown",
@@ -3983,7 +3748,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 158
+        "y": 154
       },
       "targets": [
         {
@@ -4067,7 +3832,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 158
+        "y": 154
       },
       "targets": [
         {
@@ -4139,7 +3904,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 166
+        "y": 162
       },
       "targets": [
         {
@@ -4223,7 +3988,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 166
+        "y": 162
       },
       "targets": [
         {
@@ -4295,7 +4060,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 174
+        "y": 170
       },
       "targets": [
         {
@@ -4367,7 +4132,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 174
+        "y": 170
       },
       "targets": [
         {
@@ -4439,7 +4204,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 182
+        "y": 178
       },
       "targets": [
         {
@@ -4511,7 +4276,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 182
+        "y": 178
       },
       "targets": [
         {
@@ -4578,7 +4343,7 @@
         "h": 3,
         "w": 24,
         "x": 0,
-        "y": 190
+        "y": 186
       },
       "options": {
         "mode": "markdown",
@@ -4599,7 +4364,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 193
+        "y": 189
       },
       "targets": [
         {
@@ -4671,7 +4436,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 193
+        "y": 189
       },
       "targets": [
         {
@@ -4743,7 +4508,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 201
+        "y": 197
       },
       "targets": [
         {
@@ -4815,7 +4580,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 201
+        "y": 197
       },
       "targets": [
         {

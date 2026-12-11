@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: search-flex-preview
+    metrics_path: /metrics/dmc
+    static_configs:
+      - targets: [mock:8080]
+        labels:
+          cluster: flex-dmc-demo
+  - job_name: search-flex-preview-neptune
+    metrics_path: /metrics/neptune
+    static_configs:
+      - targets: [mock:8080]
+        labels:
+          cluster: flex-neptune-demo
+  - job_name: search-flex-preview-unlabelled
+    metrics_path: /metrics/unlabelled
+    static_configs:
+      - targets: [mock:8080]

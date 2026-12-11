@@ -52,3 +52,7 @@ cd ./kickstart_v2
 
 That will take several minutes to run and will install the dashboards when it has finished installing the containers. 
 It will print out the various URLs you can open in your local browser when it has finished running.
+
+## Search on Flex
+
+The [Search on Flex dashboard](dashboards/grafana_v9-11/search/README.md) provides one shared layout for DMC and Neptune, targeting Grafana 11.6.5. Try it without a Redis cluster using the [interactive mock-data preview](search_flex_preview/README.md).

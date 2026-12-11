@@ -1,0 +1,65 @@
+name: search-flex-preview
+services:
+  mock:
+    image: python:3.13-alpine
+    command: [python, /app/mock.py]
+    volumes:
+      - .:/app:ro
+    ports:
+      - "127.0.0.1:18080:8080"
+  seed:
+    image: python:3.13-alpine
+    command: [python, /app/mock.py, seed, /history/seed.om, /dashboard.json]
+    volumes:
+      - .:/app:ro
+      - history:/history
+      - ../dashboards/grafana_v9-11/search/RediSearchFlex.json:/dashboard.json:ro
+  blocks:
+    image: prom/prometheus:v3.2.1
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        if [ ! -f /prometheus/.seeded ] && [ ! -d /prometheus/wal ]; then
+          /bin/promtool tsdb create-blocks-from openmetrics /history/seed.om /prometheus
+          touch /prometheus/.seeded
+        fi
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    volumes:
+      - history:/history:ro
+      - data:/prometheus
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=1d"]
+    depends_on:
+      blocks:
+        condition: service_completed_successfully
+      mock:
+        condition: service_started
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - data:/prometheus
+    ports:
+      - "127.0.0.1:19090:9090"
+  grafana:
+    image: grafana/grafana:11.6.5
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./datasources.yaml:/etc/grafana/provisioning/datasources/preview.yaml:ro
+      - ./dashboards.yaml:/etc/grafana/provisioning/dashboards/preview.yaml:ro
+      - history:/var/lib/grafana/preview:ro
+    ports:
+      - "127.0.0.1:13000:3000"
+volumes:
+  history:
+  data:

@@ -3161,7 +3161,7 @@
     },
     {
       "id": 71,
-      "title": "Overall",
+      "title": "Overall - Database totals include primaries and replicas",
       "type": "text",
       "gridPos": {
         "h": 3,
@@ -3171,7 +3171,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Database totals include primaries and replicas. Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
+        "content": "Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
       },
       "transparent": true
     },

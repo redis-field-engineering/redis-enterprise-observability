@@ -29,7 +29,7 @@ DEFAULT = {
 }
 STATE = copy.deepcopy(DEFAULT)
 LOCK = threading.Lock()
-COUNTERS = {'processed': 1288000, 'commands': 644000, 'execution_ms': 3864000}
+COUNTERS = {'processed': 0, 'commands': 0, 'execution_ms': 0}
 UPDATED = time.time()
 
 

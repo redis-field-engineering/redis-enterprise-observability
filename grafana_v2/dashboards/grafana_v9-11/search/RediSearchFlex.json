@@ -3171,7 +3171,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
+        "content": ""
       },
       "transparent": true
     },

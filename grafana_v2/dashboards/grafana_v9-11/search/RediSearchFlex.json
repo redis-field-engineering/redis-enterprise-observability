@@ -524,6 +524,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -607,6 +608,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -690,6 +692,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -773,6 +776,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -907,7 +911,8 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -979,6 +984,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1078,6 +1084,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1149,6 +1156,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1232,6 +1240,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1303,6 +1312,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1374,6 +1384,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1445,6 +1456,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1516,6 +1528,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1587,6 +1600,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1674,6 +1688,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1745,6 +1760,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1816,6 +1832,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1887,6 +1904,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -1983,6 +2001,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -2066,6 +2085,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -2149,6 +2169,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -2232,6 +2253,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -2315,6 +2337,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
+          "width": 220,
           "calcs": [
             "lastNotNull"
           ]
@@ -2398,6 +2421,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2469,6 +2493,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2540,6 +2565,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2611,6 +2637,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2708,6 +2735,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2791,6 +2819,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2888,6 +2917,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -2959,6 +2989,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3089,7 +3120,8 @@
           "options": {
             "legend": {
               "displayMode": "table",
-              "placement": "bottom",
+              "placement": "right",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3187,6 +3219,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3258,6 +3291,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3329,6 +3363,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3412,6 +3447,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3556,7 +3592,8 @@
           "options": {
             "legend": {
               "displayMode": "table",
-              "placement": "bottom",
+              "placement": "right",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3675,7 +3712,8 @@
           "options": {
             "legend": {
               "displayMode": "table",
-              "placement": "bottom",
+              "placement": "right",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3794,7 +3832,8 @@
           "options": {
             "legend": {
               "displayMode": "table",
-              "placement": "bottom",
+              "placement": "right",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3901,7 +3940,8 @@
           "options": {
             "legend": {
               "displayMode": "table",
-              "placement": "bottom",
+              "placement": "right",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]
@@ -3973,6 +4013,7 @@
             "legend": {
               "displayMode": "table",
               "placement": "bottom",
+              "width": 220,
               "calcs": [
                 "lastNotNull"
               ]

@@ -1,0 +1,3990 @@
+{
+  "id": null,
+  "uid": "redis-search-flex",
+  "title": "Redis Search on Flex",
+  "version": 1,
+  "schemaVersion": 40,
+  "description": "Search query performance, Flex resource usage and diagnostics. Shared by DMC and Neptune exporters.",
+  "tags": [
+    "redis",
+    "search",
+    "flex"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "regex": "",
+        "hide": 0
+      },
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "query": "label_values(redis_server_search_number_of_indexes, cluster)",
+          "refId": "cluster"
+        },
+        "definition": "label_values(redis_server_search_number_of_indexes, cluster)",
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "db",
+        "label": "Database",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "query": "label_values(redis_server_search_number_of_indexes{cluster=~\"$cluster\"}, db)",
+          "refId": "db"
+        },
+        "definition": "label_values(redis_server_search_number_of_indexes{cluster=~\"$cluster\"}, db)",
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Overview",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "Redis availability",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Includes primaries and replicas. Partial availability means resource totals may be incomplete. N/A means no Redis health samples are available.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(redis_server_up{cluster=~\"$cluster\",db=~\"$db\"}) / count(redis_server_up{cluster=~\"$cluster\",db=~\"$db\"})",
+          "legendFormat": "All shard processes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "N/A",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 100
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Indexes",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Maximum across healthy primary shards. Index schemas are replicated across shards.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(((redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Indexes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Index RAM",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Index RAM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "SST storage",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Flex resources",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "title": "Overall",
+      "type": "text",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Database totals include primary shards. Missing resource samples count as zero only while the shard reports healthy Search metrics. Cache usage can remain after indexes are dropped."
+      },
+      "transparent": true
+    },
+    {
+      "id": 8,
+      "title": "Index RAM over time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((redis_server_search_indexes_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "SST storage over time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((redis_server_search_disk_usage{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Shared disk cache usage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Cache usage is separate from index RAM. No capacity or utilization percentage is inferred.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((redis_server_search_disk_cache_usage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Largest shard-local index",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Maximum index footprint on one primary shard. RAM and SST maxima may belong to different indexes. These metrics cannot identify the largest distributed index.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(((redis_server_search_largest_index_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "RAM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max(((redis_server_search_largest_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "VECTOR",
+      "type": "text",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Total vector RAM can include shared allocations absent from the frontend, backend and management components. Lines are unstacked to avoid adding overlapping totals."
+      },
+      "transparent": true
+    },
+    {
+      "id": 13,
+      "title": "VECTOR RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_used_memory_vector_index{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Total vector RAM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(((redis_server_search_disk_vector_index_frontend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Frontend",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(((redis_server_search_disk_vector_index_backend_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Backend",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(((redis_server_search_disk_vector_index_management_ram_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Management",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "E",
+          "expr": "sum(((redis_server_search_disk_vector_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "VECTOR SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_vector_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Scalar field indexes",
+      "type": "text",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "TEXT and TAG have RAM metadata and memtables. NUMERIC and GEO have separate memtable and SST measurements, with no RAM metadata series."
+      },
+      "transparent": true
+    },
+    {
+      "id": 16,
+      "title": "TEXT RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 39
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "RAM metadata",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "TEXT SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 39
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_text_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "TAG RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 47
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_ram_metadata_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "RAM metadata",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "TAG SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 47
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_tag_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "NUMERIC RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "NUMERIC SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 55
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_numeric_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "GEO RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 63
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_geo_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "GEO SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 63
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_geo_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "Supporting structures",
+      "type": "text",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 71
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Document-table and MISSING measurements cover their memtables and SST files."
+      },
+      "transparent": true
+    },
+    {
+      "id": 25,
+      "title": "Document table RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 74
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_doc_table_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "title": "Document table SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 74
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_doc_table_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "title": "MISSING RAM",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 82
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_missing_inverted_index_memtable_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Memtables",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "title": "MISSING SST storage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 82
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_disk_missing_inverted_index_storage_bytes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "SST storage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "title": "Queries",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 90
+      },
+      "panels": []
+    },
+    {
+      "id": 30,
+      "title": "QPS \u2014 processed queries",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Rate of process counters, evaluated on primaries before aggregation.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 91
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum((rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join((rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "title": "QPS \u2014 query commands",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Rate of process counters, evaluated on primaries before aggregation.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 91
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum((rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join((rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "Processed-query server latency",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Rate of accumulated server execution time divided by the query rate. Database latency is weighted by query volume. No traffic produces N/A.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 99
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum((rate(redis_server_search_total_query_execution_time_ms{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) / sum((rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))) and (sum((rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) > 0)",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((rate(redis_server_search_total_query_execution_time_ms{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) / (rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) and ((rate(redis_server_search_total_queries_processed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) > 0), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "title": "Query-command server latency",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Rate of accumulated server execution time divided by the query rate. Database latency is weighted by query volume. No traffic produces N/A.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 99
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum((rate(redis_server_search_total_query_execution_time_ms{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) / sum((rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))) and (sum((rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) > 0)",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((rate(redis_server_search_total_query_execution_time_ms{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) / (rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))) and ((rate(redis_server_search_total_query_commands{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"}[$__rate_interval]) and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) > 0), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "title": "Active queries",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 107
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(((redis_server_search_total_active_queries{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+          "legendFormat": "Database",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cluster,shard) (label_join(((redis_server_search_total_active_queries{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+          "legendFormat": "Shard {{shard}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "title": "Current state and indexing",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 115
+      },
+      "panels": [
+        {
+          "id": 36,
+          "title": "Active indexes",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Per primary shard.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 116
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_number_of_active_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 37,
+          "title": "Indexes running queries",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Per primary shard.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 116
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_number_of_active_indexes_running_queries{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 38,
+          "title": "Indexes indexing",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Per primary shard.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 124
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_number_of_active_indexes_indexing{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 39,
+          "title": "Indexing time for current indexes",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Accumulated across currently existing indexes; may decrease when an index is dropped. It is not a process counter.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 124
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_total_indexing_time{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "Cursors",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 132
+      },
+      "panels": [
+        {
+          "id": 41,
+          "title": "Total cursors",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 133
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_global_total_user{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "User",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(((redis_server_search_global_total_internal{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Internal",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 42,
+          "title": "Idle cursors",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 133
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_global_idle_user{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "User",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(((redis_server_search_global_idle_internal{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Internal",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "title": "Errors",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 141
+      },
+      "panels": [
+        {
+          "id": 44,
+          "title": "Indexing failures",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Sum over currently existing indexes. Can decrease after an index is dropped.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 142
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_errors_indexing_failures{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Database",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_errors_indexing_failures{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 45,
+          "title": "Largest indexing-failure count on one index",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 142
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_errors_for_index_with_max_failures{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Maximum",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 46,
+          "title": "Per-field indexing failures",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 150
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_fields_text_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TEXT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(((redis_server_search_fields_tag_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TAG",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "C",
+              "expr": "sum(((redis_server_search_fields_numeric_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "NUMERIC",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "D",
+              "expr": "sum(((redis_server_search_fields_geo_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEO",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "E",
+              "expr": "sum(((redis_server_search_fields_geoshape_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEOSHAPE",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "F",
+              "expr": "sum(((redis_server_search_fields_vector_IndexErrors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "VECTOR",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "title": "Garbage collector",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 158
+      },
+      "panels": [
+        {
+          "id": 48,
+          "title": "Bytes collected for current indexes",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Accumulated over currently existing indexes. May decrease after an index is dropped; the producer can also report signed byte adjustments.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 159
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_gc_bytes_collected{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Database",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum by (cluster,shard) (label_join(((redis_server_search_gc_bytes_collected{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))), \"shard\", \"\", \"redis\", \"shard_id\"))",
+              "legendFormat": "Shard {{shard}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 49,
+          "title": "Average bytes collected per GC cycle",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Lifetime ratio for currently existing indexes, weighted by cycle count. N/A before the first cycle.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 159
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(((redis_server_search_gc_bytes_collected{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))))) / sum(((redis_server_search_gc_total_cycles{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))) and (sum(((redis_server_search_gc_total_cycles{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))))) > 0)",
+              "legendFormat": "Average",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 50,
+          "title": "Average GC cycle duration",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Lifetime ratio for currently existing indexes, weighted by cycle count. N/A before the first cycle.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 167
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(((redis_server_search_gc_total_ms_run{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))))) / sum(((redis_server_search_gc_total_cycles{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))) and (sum(((redis_server_search_gc_total_cycles{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1))))) > 0)",
+              "legendFormat": "Average",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 51,
+          "title": "Pending deletions",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 167
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(((redis_server_search_gc_total_docs_not_collected{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Documents",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(((redis_server_search_gc_marked_deleted_vectors{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Vectors",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "title": "Field statistics",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 175
+      },
+      "panels": [
+        {
+          "id": 53,
+          "title": "Fields count",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Maximum schema count across healthy primary shards; schema counts must not be added across shards.",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 176
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_fields_text_Text{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TEXT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "max(((redis_server_search_fields_tag_Tag{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TAG",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "C",
+              "expr": "max(((redis_server_search_fields_numeric_Numeric{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "NUMERIC",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "D",
+              "expr": "max(((redis_server_search_fields_geo_Geo{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEO",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "E",
+              "expr": "max(((redis_server_search_fields_geoshape_Geoshape{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEOSHAPE",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "F",
+              "expr": "max(((redis_server_search_fields_vector_Vector{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "VECTOR",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 54,
+          "title": "Sortable fields",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Maximum schema count across healthy primary shards; schema counts must not be added across shards.",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 184
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_fields_text_Sortable{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TEXT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "max(((redis_server_search_fields_tag_Sortable{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TAG",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "C",
+              "expr": "max(((redis_server_search_fields_numeric_Sortable{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "NUMERIC",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "D",
+              "expr": "max(((redis_server_search_fields_geo_Sortable{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEO",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "E",
+              "expr": "max(((redis_server_search_fields_geoshape_Sortable{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEOSHAPE",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 55,
+          "title": "NoIndex fields",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Maximum schema count across healthy primary shards; schema counts must not be added across shards.",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 192
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_fields_text_NoIndex{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TEXT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "max(((redis_server_search_fields_tag_NoIndex{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "TAG",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "C",
+              "expr": "max(((redis_server_search_fields_numeric_NoIndex{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "NUMERIC",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "D",
+              "expr": "max(((redis_server_search_fields_geo_NoIndex{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEO",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "E",
+              "expr": "max(((redis_server_search_fields_geoshape_NoIndex{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "GEOSHAPE",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 56,
+          "title": "Vector algorithms",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 200
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_fields_vector_HNSW{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "HNSW",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "B",
+              "expr": "max(((redis_server_search_fields_vector_Flat{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "FLAT",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "C",
+              "expr": "max(((redis_server_search_fields_vector_SVS_VAMANA{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "SVS-VAMANA",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            },
+            {
+              "refId": "D",
+              "expr": "max(((redis_server_search_fields_vector_SVS_VAMANA_Compressed{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "SVS-VAMANA compressed",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 57,
+          "title": "Case-sensitive TAG fields",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 200
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(((redis_server_search_fields_tag_CaseSensitive{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)) or on (cluster,db,redis,shard_id,instance) (0 * (redis_server_search_number_of_indexes{cluster=~\"$cluster\",db=~\"$db\",role=\"master\"} and on (cluster,db,redis,shard_id,instance) (redis_server_up{cluster=~\"$cluster\",db=~\"$db\"} == 1)))))",
+              "legendFormat": "Case-sensitive",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "range": true,
+              "instant": false,
+              "editorMode": "code"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "N/A",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "axisCenteredZero": false,
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "links": []
+}

@@ -46,6 +46,7 @@ Database-focused operational views:
 
 ==== Module-Specific Dashboards
 * *RediSearch QPS*: `grafana_v2/dashboards/grafana_v9-11/search/RediSearchQPS.json`
+* *Search on Flex*: `grafana_v2/dashboards/grafana_v9-11/search/RediSearchFlex.json` - Shared DMC/Neptune dashboard for Grafana 11.6.5, with Flex resources, query performance and expandable diagnostics. See the Search README for requirements and the interactive mock-data preview.
 
 === Alert Dashboard
 * *Redis Alert Dashboard*: `grafana_v2/alerts/redis-alert-dashboard.json` - Centralized alert visualization

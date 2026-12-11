@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search on Flex preview controls</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #111217; color: #ddd; }
+  body { max-width: 900px; margin: 36px auto; padding: 0 24px; }
+  h1 { font-size: 28px; color: white; } p { line-height: 1.6; }
+  a { color: #81b9ff; } button, select { font: inherit; padding: 9px 14px; border: 1px solid #555; border-radius: 4px; background: #24262e; color: white; }
+  button { cursor: pointer; } button.primary { background: #3274d9; border-color: #3274d9; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 470px; padding: 16px; font: 14px/1.5 ui-monospace, monospace; background: #181b22; color: #eee; border: 1px solid #444; border-radius: 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0; }
+  #message { color: #8cdaaa; } code { color: #b7caff; } details { margin: 24px 0; line-height: 1.6; }
+</style>
+<body>
+<h1>Search on Flex preview controls</h1>
+<p>Change the mock exporter here, then inspect the <a href="http://localhost:13000/d/redis-search-flex" target="_blank">actual Grafana dashboard ↗</a>.
+Prometheus scrapes every 5 seconds and Grafana refreshes every 10 seconds. Historical data shows an index lifecycle. Your changes affect new samples.</p>
+<div class="bar"><label for="preset">Scenario</label><select id="preset"></select><button id="use">Use scenario</button><button id="reset">Reset controls</button></div>
+<p id="description"></p>
+<textarea id="settings" spellcheck="false" aria-label="Mock exporter settings"></textarea>
+<div class="bar"><button class="primary" id="apply">Apply changes</button><span id="message" role="status"></span></div>
+<details open><summary>Things to try</summary>
+<ul>
+<li>Select <strong>No indexes</strong>, <strong>Empty indexes</strong>, <strong>Populated indexes</strong>, <strong>Multiple indexes</strong>, then <strong>All indexes dropped</strong>.</li>
+<li>Set <code>omit_zeros</code> to false to compare explicit zeros with omitted zeros.</li>
+<li>Set <code>memory_multiplier</code> to 65536 to check large values and unit changes.</li>
+<li>Set <code>failed_shards</code> to ["2"], or ["1", "2", "3"]. Set <code>scrape_failure</code> to true to simulate a failed exporter scrape.</li>
+<li>Change <code>qps</code>, <code>latency_ms</code>, cursors or GC values. Query-rate graphs use a rolling window, so they settle gradually.</li>
+<li>Override a resource value, for example <code>"overrides": {"search_disk_text_inverted_index_memtable_bytes": 0}</code>. A null value omits the sample.</li>
+<li>In Grafana, select <strong>flex-dmc-demo / 42</strong>, <strong>flex-neptune-demo / demo-search</strong>, or <strong>All / standalone-search</strong> to exercise the shared queries and labels.</li>
+</ul>
+<p>Settings apply to both platform fixtures. The second database stays empty. Each populated database has two primaries and one replica; database resource totals exclude the replica.</p>
+</details>
+<script>
+  let initial, presets;
+  const editor = document.querySelector('#settings');
+  const choice = document.querySelector('#preset');
+  const message = document.querySelector('#message');
+  function show(value) { editor.value = JSON.stringify(value, null, 2); choice.value = value.preset; describe(); }
+  function describe() { document.querySelector('#description').textContent = presets[choice.value]; }
+  async function apply() {
+    try {
+      const settings = JSON.parse(editor.value);
+      const response = await fetch('/api/state', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(settings)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      show(settings); message.textContent = 'Applied. New values appear after the next scrape and dashboard refresh.';
+    } catch (error) { message.textContent = error.message; }
+  }
+  document.querySelector('#apply').onclick = apply;
+  document.querySelector('#use').onclick = async () => { const settings = JSON.parse(editor.value); settings.preset = choice.value; settings.overrides = {}; show(settings); await apply(); };
+  document.querySelector('#reset').onclick = async () => { show(initial); await apply(); };
+  choice.onchange = describe;
+  fetch('/api/state').then(r=>r.json()).then(data=>{
+    initial = data.defaults; presets = data.presets;
+    for (const [value, description] of Object.entries(presets)) {
+      const option = document.createElement('option'); option.value = value; option.textContent = description.split(' — ')[0]; choice.append(option);
+    }
+    show(data.settings);
+  });
+</script>
+</body>
+</html>
